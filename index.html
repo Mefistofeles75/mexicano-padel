@@ -37,6 +37,7 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 button.danger{background:transparent;color:var(--warn);border-color:currentColor}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.btn.ghostw{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
 .hero button.ghost{color:#fff;border-color:rgba(255,255,255,.5)}
 main{padding:24px 16px 60px}
 .muted{color:var(--muted)}
@@ -86,6 +87,10 @@ tr.top3 td:first-child{color:var(--court)}
 .podium b{display:block;font:700 26px "Barlow Condensed",sans-serif;color:var(--ball)}
 .banner{border-radius:10px;padding:10px 14px;margin-bottom:16px;background:light-dark(#fff6d6,#3a3210);color:var(--ink);border:1px solid light-dark(#ecd98a,#6b5a1a)}
 .err{color:var(--warn);font-weight:600}
+.plist{list-style:none;padding:0;margin:0;counter-reset:p}
+.plist li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);counter-increment:p;font-size:17px}
+.plist li>span::before{content:counter(p)". ";color:var(--muted);font-weight:600}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
 .dlg{position:fixed;inset:0;background:rgba(5,15,30,.55);display:grid;place-items:center;padding:16px;z-index:9}
 .dlg[hidden]{display:none}
 .dlg>div{background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;max-width:420px;width:100%}
@@ -98,6 +103,7 @@ tr.top3 td:first-child{color:var(--court)}
 <header class="top"><div class="wrap"><a href="#" class="brand"><i></i>Mexicano</a><span id="mode"></span></div></header>
 <div id="app"><main class="wrap"><p class="muted">Henter turneringer…</p></main></div>
 <div id="dlg" class="dlg" hidden><div><p id="dlgText"></p><textarea id="dlgArea" hidden readonly></textarea><div class="actions"><button id="dlgOk">OK</button><button id="dlgNo" class="ghost">Annuller</button></div></div></div>
+<script src="firebase-config.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -201,7 +207,10 @@ const curId=()=>{const h=location.hash.slice(1);return h.startsWith('t-')?h.slic
 function route(fromRemote){
   const h=location.hash.slice(1);
   if(!loaded){app.innerHTML='<main class="wrap"><p class="muted">Henter turneringer…</p></main>';return}
+  unsubs.splice(0).forEach(f=>{try{f()}catch(e){}});
   if(h==='ny')return viewNew();
+  if(h==='tilmelding')return viewNewSignup();
+  if(h.startsWith('join-'))return viewJoin(h.slice(5));
   const id=curId();
   if(id){
     if(!cur||cur.id!==id){const f=list.find(x=>x.id===id);cur=f?clone(f):null;viewR=null}
@@ -217,8 +226,9 @@ function viewHome(){
   const ts=list.slice().sort((a,b)=>(b.created||0)-(a.created||0));
   app.innerHTML=`<section class="hero"><div class="wrap"><h1>Mexicano-turneringer</h1>
   <p>Skriv spillerne ind, og appen sætter baner og makkere hver runde ud fra stillingen. Tast pointene ind efter hver kamp, så opdateres ranglisten med det samme.</p>
-  ${readOnly?'':'<a class="btn" href="#ny">Ny turnering</a>'}</div></section>
+  <div class="row"><a class="btn" href="#ny">Ny turnering</a>${FB?'<a class="btn ghostw" href="#tilmelding">Ny tilmelding via link</a>':''}</div></div></section>
   <main class="wrap">
+  ${signups().length?`<h2 style="margin-bottom:14px">Tilmeldinger</h2><div class="grid" style="margin-bottom:28px">${signups().map(x=>`<a class="card" href="#join-${esc(x.id)}"><h3>${esc(x.name)}</h3><span class="muted">${x.when?esc(x.when)+' · ':''}oprettet ${new Date(x.created).toLocaleDateString('da-DK',{day:'numeric',month:'long'})}</span><span>Se tilmeldte og del linket</span></a>`).join('')}</div>`:''}
   <h2 style="margin-bottom:14px">Dine turneringer</h2>
   ${ts.length?`<div class="grid">${ts.map(t=>{const st=ranking(t)[0];return`<a class="card" href="#t-${esc(t.id)}"><h3>${esc(t.name)}</h3>
    <span class="muted">${new Date(t.created).toLocaleDateString('da-DK',{day:'numeric',month:'long',year:'numeric'})} · ${t.players.length} spillere · runde ${t.rounds.length}</span>
@@ -257,7 +267,9 @@ function viewNew(){
     const c=+sel.value,sit=n-c*4;
     $('#nSum').textContent=n<4?`${n} spillere – der skal mindst 4 til.`:`${n} spillere · ${c} ${c>1?'baner':'bane'} · ${sit?sit+' sidder over hver runde (på skift)':'alle spiller hver runde'}`;
   };
-  $('#nPlayers').addEventListener('input',upd);$('#nCourts').addEventListener('change',upd);upd();
+  $('#nPlayers').addEventListener('input',upd);$('#nCourts').addEventListener('change',upd);
+  if(prefill){$('#nName').value=prefill.name;$('#nPlayers').value=prefill.players.join('\n');prefill=null}
+  upd();
   $('#fNew').addEventListener('submit',e=>{
     e.preventDefault();const ns=names();
     if(ns.length<4){$('#nErr').textContent='Tilføj mindst 4 spillere.';return}
@@ -355,6 +367,97 @@ app.addEventListener('click',async e=>{
   else if(act==='delete'){if(await ask(`Slet hele turneringen "${t.name}"? Det kan ikke fortrydes.`,'Slet')){const id=t.id;cur=null;await remove(id);location.hash=''}}
   else if(act==='copy'){const txt=standText();try{await navigator.clipboard.writeText(txt);b.textContent='Kopieret'}catch(err){ask('Kopiér teksten herunder:','Luk',txt)}}
 });
+
+
+/* ---------- tilmelding via link (Firebase) ---------- */
+const FB=window.FIREBASE_CONFIG||null,SU='mexicano-signups';
+let fbP=null,prefill=null;const unsubs=[];
+const signups=()=>{try{return JSON.parse(localStorage.getItem(SU)||'[]')}catch(e){return[]}};
+const addSignup=x=>{const a=signups().filter(y=>y.id!==x.id);a.unshift(x);try{localStorage.setItem(SU,JSON.stringify(a.slice(0,30)))}catch(e){}};
+const shell=h=>`<main class="wrap" style="max-width:720px">${h}</main>`;
+function fb(){
+  if(!FB)return Promise.reject(new Error('nocfg'));
+  if(!fbP){fbP=(async()=>{
+    const V='https://www.gstatic.com/firebasejs/13.4.0/';
+    const[A,Au,fs]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+    const fa=A.initializeApp(FB),auth=Au.getAuth(fa),d=fs.getFirestore(fa);
+    await auth.authStateReady();if(!auth.currentUser)await Au.signInAnonymously(auth);
+    return{fs,d,uid:auth.currentUser.uid};
+  })();fbP.catch(()=>{fbP=null})}
+  return fbP;
+}
+function noConn(){app.innerHTML=shell('<h2>Kunne ikke forbinde</h2><p>Tilmelding kræver internet. Tjek forbindelsen og prøv igen.</p><p><button onclick="location.reload()">Prøv igen</button></p>')}
+function viewNewSignup(){
+  app.innerHTML=shell(`<h1 style="margin-bottom:20px">Ny tilmelding</h1>
+  <form id="fSu" novalidate style="display:flex;flex-direction:column;gap:16px">
+   <div><label for="suName">Turneringens navn</label><input id="suName" maxlength="80" value="Mexicano ${new Date().toLocaleDateString('da-DK',{day:'numeric',month:'short'})}"></div>
+   <div><label for="suWhen">Tid og sted (valgfrit)</label><input id="suWhen" maxlength="80" placeholder="Lørdag kl. 10, Padelhallen"></div>
+   <p class="err" id="suErr"></p>
+   <div class="actions"><button type="submit" id="suGo">Opret og få link</button><a class="btn" style="background:transparent;color:var(--ink);border-color:var(--line)" href="#">Annuller</a></div>
+  </form>`);
+  $('#fSu').addEventListener('submit',async e=>{
+    e.preventDefault();const b=$('#suGo');b.disabled=true;b.textContent='Opretter…';
+    try{
+      const{fs,d,uid:me}=await fb();const id=uid()+uid().slice(0,4);
+      const t={name:$('#suName').value.trim().slice(0,80)||'Mexicano',when:$('#suWhen').value.trim().slice(0,80),owner:me,open:true,created:Date.now()};
+      await fs.setDoc(fs.doc(d,'tournaments',id),t);
+      addSignup({id,name:t.name,when:t.when,created:t.created});location.hash='join-'+id;
+    }catch(err){b.disabled=false;b.textContent='Opret og få link';$('#suErr').textContent='Kunne ikke oprette tilmeldingen. Tjek internetforbindelsen og prøv igen.'}
+  });
+}
+async function viewJoin(tid){
+  app.innerHTML=shell('<p class="muted">Henter tilmelding…</p>');
+  let F;try{F=await fb()}catch(e){return noConn()}
+  if(location.hash!=='#join-'+tid)return;
+  const{fs,d,uid:me}=F,tRef=fs.doc(d,'tournaments',tid),pCol=fs.collection(d,'tournaments',tid,'players');
+  let T,P=[],formKey='',built=false;
+  const link=location.origin+location.pathname+'#join-'+tid;
+  const build=()=>{
+    built=true;const own=T.owner===me;
+    app.innerHTML=shell(`<p class="muted" style="margin:0 0 4px">${own?'Din tilmelding':'Tilmelding til padel'}</p><h1>${esc(T.name)}</h1>${T.when?`<p style="font-size:18px;margin:8px 0 0">${esc(T.when)}</p>`:''}
+    ${own?`<div class="panel" style="margin-top:20px"><h3>Send linket til spillerne</h3><p class="muted" style="margin:4px 0 10px">Når de skriver deres navn, kommer de automatisk på listen herunder.</p>
+      <input readonly id="jLink" value="${esc(link)}"><div class="actions"><button id="jShare">Del link</button><button class="ghost" id="jCopy">Kopiér link</button></div></div>`:''}
+    <div id="jForm" style="margin-top:22px"></div>
+    <div class="row" style="justify-content:space-between;margin:26px 0 8px"><h2 id="jCount"></h2></div><ol id="jList" class="plist"></ol>
+    ${own?`<div class="actions" id="jOwn"></div>`:''}`);
+    if(own){
+      $('#jShare').addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:T.name,text:`Tilmeld dig ${T.name}${T.when?' – '+T.when:''}`,url:link});else throw 0}catch(e){if(e&&e.name==='AbortError')return;copyLink()}});
+      $('#jCopy').addEventListener('click',copyLink);
+      addSignup({id:tid,name:T.name,when:T.when,created:T.created});
+    }
+  };
+  const copyLink=async()=>{try{await navigator.clipboard.writeText(link);$('#jCopy').textContent='Kopieret'}catch(e){const i=$('#jLink');i.focus();i.select()}};
+  const draw=()=>{
+    if(T===undefined)return;
+    if(T===false){app.innerHTML=shell('<h2>Tilmeldingen findes ikke</h2><p>Linket er måske forkert, eller arrangøren har slettet den.</p>');return}
+    if(!built)build();
+    const own=T.owner===me,mine=P.find(p=>p.id===me);
+    $('#jCount').textContent=`${P.length} tilmeldt${P.length===1?'':'e'}`;
+    $('#jList').innerHTML=P.map(p=>`<li><span>${esc(p.name)}${p.id===me?' <span class="muted">(dig)</span>':''}</span>${own&&p.id!==me?`<button class="ghost sm" data-rm="${esc(p.id)}" aria-label="Fjern ${esc(p.name)}">Fjern</button>`:''}</li>`).join('')||'<li class="muted">Ingen endnu.</li>';
+    const key=(mine?'in:'+mine.name:'out')+'|'+T.open;
+    if(key!==formKey){formKey=key;const f=$('#jForm');
+      if(mine)f.innerHTML=`<div class="summary">Du er tilmeldt som ${esc(mine.name)}.</div><div class="actions"><button class="ghost" id="jLeave">Afmeld mig</button></div>`;
+      else if(!T.open)f.innerHTML='<div class="banner">Tilmeldingen er lukket.</div>';
+      else f.innerHTML=`<form id="jF" novalidate><label for="jName">Dit navn</label><div class="row" style="flex-wrap:nowrap"><input id="jName" maxlength="40" autocomplete="name" placeholder="Fornavn og evt. efternavn"><button type="submit" id="jGo" style="flex:none">Tilmeld mig</button></div><p class="err" id="jErr"></p></form>`;
+      $('#jF')?.addEventListener('submit',async e=>{e.preventDefault();const n=$('#jName').value.trim().slice(0,40);
+        if(!n){$('#jErr').textContent='Skriv dit navn.';return}
+        if(P.some(p=>p.name.toLowerCase()===n.toLowerCase())){$('#jErr').textContent='Det navn er allerede på listen. Tilføj evt. et efternavn.';return}
+        $('#jGo').disabled=true;try{await fs.setDoc(fs.doc(pCol,me),{name:n,created:Date.now()})}catch(err){$('#jGo').disabled=false;$('#jErr').textContent='Det lykkedes ikke. Prøv igen.'}});
+      $('#jLeave')?.addEventListener('click',async()=>{if(await ask('Vil du afmelde dig?','Afmeld'))try{await fs.deleteDoc(fs.doc(pCol,me))}catch(e){}});
+    }
+    if(own)$('#jOwn').innerHTML=`<button id="jStart" ${P.length<4?'disabled':''}>Start turnering med ${P.length} spillere</button><button class="ghost" id="jToggle">${T.open?'Luk tilmeldingen':'Åbn tilmeldingen igen'}</button>`;
+  };
+  app.addEventListener('click',onOwn);
+  unsubs.push(()=>app.removeEventListener('click',onOwn));
+  async function onOwn(e){
+    const b=e.target.closest('button');if(!b||!T||T.owner!==me)return;
+    if(b.dataset.rm){const p=P.find(x=>x.id===b.dataset.rm);if(p&&await ask(`Fjern ${p.name} fra listen?`,'Fjern'))try{await fs.deleteDoc(fs.doc(pCol,p.id))}catch(e){}}
+    else if(b.id==='jToggle'){try{await fs.updateDoc(tRef,{open:!T.open})}catch(e){}}
+    else if(b.id==='jStart'){if(T.open)fs.updateDoc(tRef,{open:false}).catch(()=>{});prefill={name:T.name,players:P.map(p=>p.name)};location.hash='ny'}
+  }
+  unsubs.push(fs.onSnapshot(tRef,s=>{T=s.exists()?s.data():false;draw()},()=>noConn()));
+  unsubs.push(fs.onSnapshot(pCol,s=>{P=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.created||0)-(b.created||0));draw()},()=>{}));
+}
 
 /* ---------- start ---------- */
 useLocal();
