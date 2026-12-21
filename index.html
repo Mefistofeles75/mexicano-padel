@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c5cab">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mexicano">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Mexicano padel</title>
+<meta name="description" content="En app til at afvikle Mexicano-turneringer i padel. Man indtaster spillere, og appen laver baner og makkerpar runde for runde ud fra stillingen, tager imod kampresultater og viser en løbende rangliste. Ser ud som små blå padelbaner med point-felter og en stillingstabel. Kendt som turneringsplanlægger, padel americano/mexicano-generator eller scoreboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1626);--ink:light-dark(#0d1b2a,#e8eef6);--muted:light-dark(#53647a,#9fb0c4);--panel:light-dark(#ffffff,#10233b);--line:light-dark(#d5dde7,#25405f);--court:#1c5cab;--courtd:#164a8b;--ball:#dcf03f;--warn:#c8371e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:30px}h3{font-size:22px}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{background:var(--court);color:#fff;padding-top:env(safe-area-inset-top)}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:56px;flex-wrap:wrap}
+.brand{font:700 26px "Barlow Condensed",sans-serif;text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{width:18px;height:18px;border-radius:50%;background:var(--ball);display:inline-block;box-shadow:inset -3px -3px 0 rgba(0,0,0,.12)}
+#mode{margin-left:auto;font-size:14px;opacity:.9}
+.hero{background:var(--court);color:#fff;padding:28px 0 36px}
+.hero p{max-width:60ch;margin:10px 0 18px;opacity:.92}
+button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid transparent;cursor:pointer;background:var(--ball);color:#0d1b2a;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.danger{background:transparent;color:var(--warn);border-color:currentColor}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.hero button.ghost{color:#fff;border-color:rgba(255,255,255,.5)}
+main{padding:24px 16px 60px}
+.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;text-decoration:none}
+.card:hover{border-color:var(--court)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{font-weight:600;display:block;margin-bottom:6px}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:220px;resize:vertical;line-height:1.5}
+form.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;max-width:980px}
+form.setup .full{grid-column:1/-1}
+@media(max-width:720px){form.setup{grid-template-columns:minmax(0,1fr)}}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;font-weight:400;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;margin:0}
+.opt input{width:20px;min-height:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--court)}
+.opt small{display:block;color:var(--muted)}
+.summary{background:var(--court);color:#fff;border-radius:12px;padding:14px 16px;font-weight:600}
+.tv{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:900px){.tv{grid-template-columns:minmax(0,1fr)}}
+.thead{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
+.chips button{flex:none;min-width:48px;padding:0 12px;background:transparent;color:var(--ink);border-color:var(--line)}
+.chips button[aria-pressed=true]{background:var(--court);color:#fff;border-color:var(--court)}
+.courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin:12px 0}
+.court{background:var(--court);color:#fff;border-radius:12px;padding:10px;position:relative;box-shadow:inset 0 0 0 3px var(--courtd)}
+.court .ch{font:700 15px "Barlow Condensed",sans-serif;opacity:.85;margin:0 4px 6px}
+.side{display:flex;align-items:center;gap:10px;border:2px solid rgba(255,255,255,.85);padding:10px 12px;min-height:76px}
+.side:first-of-type{border-bottom:0;border-radius:6px 6px 0 0}
+.side:last-of-type{border-top:0;border-radius:0 0 6px 6px}
+.net{height:4px;background:#fff;margin:0 -4px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.names{flex:1;font-weight:600;line-height:1.25;font-size:17px}
+.side input{width:76px;flex:none;text-align:center;font:700 28px "Barlow Condensed",sans-serif;color:#0d1b2a;background:#fff;border:0;min-height:52px;padding:4px}
+.side.win input{background:var(--ball)}
+.sit{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:12px 14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td:nth-child(2),th:nth-child(2){text-align:left;width:100%}
+td:first-child{font:700 18px "Barlow Condensed",sans-serif;color:var(--muted);text-align:left}
+td.pts{font:700 20px "Barlow Condensed",sans-serif}
+tr.top3 td:first-child{color:var(--court)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.podium{display:flex;gap:8px;align-items:flex-end;margin:6px 0 16px}
+.podium div{flex:1;text-align:center;background:var(--court);color:#fff;border-radius:10px 10px 0 0;padding:8px 6px;font-weight:600;line-height:1.2}
+.podium b{display:block;font:700 26px "Barlow Condensed",sans-serif;color:var(--ball)}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:16px;background:light-dark(#fff6d6,#3a3210);color:var(--ink);border:1px solid light-dark(#ecd98a,#6b5a1a)}
+.err{color:var(--warn);font-weight:600}
+.dlg{position:fixed;inset:0;background:rgba(5,15,30,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg>div{background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;max-width:420px;width:100%}
+.dlg textarea{min-height:200px;margin:10px 0}
+@media(max-width:600px){h2{font-size:26px}.side input{width:66px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a href="#" class="brand"><i></i>Mexicano</a><span id="mode"></span></div></header>
+<div id="app"><main class="wrap"><p class="muted">Henter turneringer…</p></main></div>
+<div id="dlg" class="dlg" hidden><div><p id="dlgText"></p><textarea id="dlgArea" hidden readonly></textarea><div class="actions"><button id="dlgOk">OK</button><button id="dlgNo" class="ghost">Annuller</button></div></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const LS='mexicano-v1';
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+let db=null,store=null,list=[],cur=null,readOnly=false,saveT=null,saving=false,viewR=null,loaded=false;
+
+/* ---------- lagring ---------- */
+const local={
+  all(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}},
+  put(t){const a=this.all();a[t.id]=t;try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){}},
+  del(id){const a=this.all();delete a[id];try{localStorage.setItem(LS,JSON.stringify(a))}catch(e){}}
+};
+function setMode(){
+  $('#mode').textContent=store==='db'?(readOnly?'Kun visning':'Gemmes online · live'):store==='local'?'Gemmes kun på denne enhed':'Forbinder…';
+}
+function useLocal(){
+  if(store)return;store='local';list=Object.values(local.all());loaded=true;setMode();route();
+}
+function upsert(t){const i=list.findIndex(x=>x.id===t.id);if(i<0)list.push(t);else list[i]=t}
+async function save(t){
+  if(readOnly)return;
+  t.rev=uid();t.updated=Date.now();upsert(clone(t));
+  if(store==='local'){local.put(clone(t));return}
+  saving=true;
+  try{await db.doc('tournaments/'+t.id).set(clone(t))}
+  catch(e){failWrite(e)}
+  finally{saving=false}
+}
+function queueSave(){clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;save(cur)},500)}
+async function remove(id){
+  list=list.filter(x=>x.id!==id);
+  if(store==='local')local.del(id);
+  else try{await db.doc('tournaments/'+id).delete()}catch(e){failWrite(e)}
+}
+function failWrite(e){
+  const m=String(e&&(e.code||e.message)||e);
+  if(/not_writer|not_granted|permission|denied/i.test(m)){readOnly=true;setMode();route()}
+  else{$('#mode').textContent='Kunne ikke gemme – prøv igen'}
+}
+function subscribe(){
+  const to=setTimeout(()=>{if(!loaded){loaded=true;route()}},10000);
+  db.collection('tournaments').onSnapshot(snap=>{
+    clearTimeout(to);loaded=true;
+    list=snap.docs.map(d=>clone(d.data())).filter(x=>x&&x.id);
+    const id=curId();
+    if(id){
+      const inc=list.find(x=>x.id===id);
+      if(saveT||saving)return; // egne ændringer på vej
+      if(inc&&cur&&inc.rev===cur.rev)return;
+      cur=inc?clone(inc):null;
+    }
+    route(true);
+  },err=>{clearTimeout(to);loaded=true;route()});
+}
+
+/* ---------- Mexicano-logik ---------- */
+const done=r=>r.matches.every(m=>m.sa!=null&&m.sb!=null);
+function ranking(t){
+  const S={},P=t.settings.points;
+  t.players.forEach(p=>S[p.id]={id:p.id,name:p.name,pts:0,comp:0,pl:0,w:0,d:0,diff:0,sit:0,last:-1});
+  t.rounds.forEach((r,ri)=>{
+    r.matches.forEach(m=>{
+      if(m.sa==null||m.sb==null)return;
+      const add=(ids,f,a)=>ids.forEach(id=>{const s=S[id];if(!s)return;s.pts+=f;s.pl++;s.diff+=f-a;if(f>a)s.w++;else if(f===a)s.d++});
+      add(m.a,m.sa,m.sb);add(m.b,m.sb,m.sa);
+    });
+    r.sit.forEach(id=>{const s=S[id];if(s){s.sit++;s.last=ri}});
+  });
+  t.rounds.forEach(r=>{if(!done(r))return;r.sit.forEach(id=>{const s=S[id];if(!s)return;s.comp+=compFor(t,s)})});
+  return Object.values(S).map(s=>(s.total=s.pts+s.comp,s)).sort((a,b)=>b.total-a.total||b.w-a.w||b.diff-a.diff||a.name.localeCompare(b.name,'da'));
+}
+function compFor(t,s){
+  const c=t.settings.comp,P=t.settings.points;
+  if(c==='half')return Math.round(P/2);
+  if(c==='avg')return s.pl?Math.round(s.pts/s.pl):Math.round(P/2);
+  return 0;
+}
+function makeRound(t){
+  const st=ranking(t),byId=Object.fromEntries(st.map(s=>[s.id,s]));
+  const order=t.rounds.length===0?(t.settings.first==='random'?shuffle(t.players.map(p=>p.id)):t.players.map(p=>p.id)):st.map(s=>s.id);
+  const n=order.length,courts=Math.min(t.settings.courts,Math.floor(n/4)),sitN=n-courts*4;
+  const sit=shuffle(order.slice()).sort((x,y)=>byId[x].sit-byId[y].sit||byId[x].last-byId[y].last).slice(0,sitN);
+  const act=order.filter(id=>!sit.includes(id));
+  const matches=[];
+  for(let c=0;c<courts;c++){
+    const[p1,p2,p3,p4]=act.slice(c*4,c*4+4);
+    matches.push(t.settings.pair==='13'?{court:c+1,a:[p1,p3],b:[p2,p4],sa:null,sb:null}:{court:c+1,a:[p1,p4],b:[p2,p3],sa:null,sb:null});
+  }
+  return{matches,sit};
+}
+
+/* ---------- routing ---------- */
+const curId=()=>{const h=location.hash.slice(1);return h.startsWith('t-')?h.slice(2):null};
+function route(fromRemote){
+  const h=location.hash.slice(1);
+  if(!loaded){app.innerHTML='<main class="wrap"><p class="muted">Henter turneringer…</p></main>';return}
+  if(h==='ny')return viewNew();
+  const id=curId();
+  if(id){
+    if(!cur||cur.id!==id){const f=list.find(x=>x.id===id);cur=f?clone(f):null;viewR=null}
+    if(!cur){app.innerHTML='<main class="wrap"><h2>Turneringen findes ikke</h2><p><a href="#">Tilbage til oversigten</a></p></main>';return}
+    return viewT(fromRemote);
+  }
+  cur=null;viewHome();
+}
+addEventListener('hashchange',()=>{viewR=null;route();scrollTo(0,0)});
+
+/* ---------- oversigt ---------- */
+function viewHome(){
+  const ts=list.slice().sort((a,b)=>(b.created||0)-(a.created||0));
+  app.innerHTML=`<section class="hero"><div class="wrap"><h1>Mexicano-turneringer</h1>
+  <p>Skriv spillerne ind, og appen sætter baner og makkere hver runde ud fra stillingen. Tast pointene ind efter hver kamp, så opdateres ranglisten med det samme.</p>
+  ${readOnly?'':'<a class="btn" href="#ny">Ny turnering</a>'}</div></section>
+  <main class="wrap">
+  <h2 style="margin-bottom:14px">Dine turneringer</h2>
+  ${ts.length?`<div class="grid">${ts.map(t=>{const st=ranking(t)[0];return`<a class="card" href="#t-${esc(t.id)}"><h3>${esc(t.name)}</h3>
+   <span class="muted">${new Date(t.created).toLocaleDateString('da-DK',{day:'numeric',month:'long',year:'numeric'})} · ${t.players.length} spillere · runde ${t.rounds.length}</span>
+   <span>${t.finished?'Afsluttet · vinder: ':'I gang · fører: '}<b>${esc(st?.name)}</b></span></a>`}).join('')}</div>`
+   :'<p class="muted">Ingen turneringer endnu. Opret den første med knappen ovenfor.</p>'}
+  </main>`;
+}
+
+/* ---------- ny turnering ---------- */
+function viewNew(){
+  if(readOnly){location.hash='';return}
+  app.innerHTML=`<main class="wrap"><h1 style="margin-bottom:20px">Ny turnering</h1>
+  <form class="setup" id="fNew" novalidate>
+   <div><label for="nName">Navn</label><input id="nName" value="Mexicano ${new Date().toLocaleDateString('da-DK',{day:'numeric',month:'short'})}">
+   <label for="nPlayers" style="margin-top:16px">Spillere, én pr. linje</label>
+   <textarea id="nPlayers" placeholder="Anna&#10;Bo&#10;Camilla&#10;Dennis&#10;…"></textarea>
+   <p class="muted" style="margin:6px 0 0;font-size:14px">Ved første runde i listens rækkefølge: skriv de stærkeste øverst.</p></div>
+   <div style="display:flex;flex-direction:column;gap:16px">
+    <div><label for="nPoints">Point pr. kamp</label><select id="nPoints">${[16,21,24,32].map(p=>`<option ${p===24?'selected':''}>${p}</option>`).join('')}</select></div>
+    <div><label for="nCourts">Antal baner</label><select id="nCourts"></select></div>
+    <div><label>Makkerpar i hver bane</label><div class="opts">
+     <label class="opt"><input type="radio" name="pair" id="pair14" value="14" checked><span>1 + 4 mod 2 + 3<small>Nr. 1 og 4 i gruppen mod nr. 2 og 3. Giver de mest lige kampe.</small></span></label>
+     <label class="opt"><input type="radio" name="pair" id="pair13" value="13"><span>1 + 3 mod 2 + 4<small>Som i mange klubber og apps.</small></span></label></div></div>
+    <div><label>Første runde</label><div class="opts">
+     <label class="opt"><input type="radio" name="first" id="firstR" value="random" checked><span>Tilfældig lodtrækning</span></label>
+     <label class="opt"><input type="radio" name="first" id="firstO" value="order"><span>Efter listens rækkefølge</span></label></div></div>
+    <div><label for="nComp">Point til spillere der sidder over</label><select id="nComp">
+     <option value="half" selected>Halvdelen af kampens point</option><option value="avg">Spillerens eget snit pr. kamp</option><option value="none">Ingen point</option></select></div>
+   </div>
+   <div class="full"><div class="summary" id="nSum"></div><p class="err" id="nErr"></p><div class="actions"><button type="submit">Start turnering</button><a class="btn" style="background:transparent;color:var(--ink);border-color:var(--line)" href="#">Annuller</a></div></div>
+  </form></main>`;
+  const names=()=>{const seen=new Set();return $('#nPlayers').value.split('\n').map(s=>s.trim()).filter(s=>s&&!seen.has(s.toLowerCase())&&seen.add(s.toLowerCase()))};
+  const upd=()=>{
+    const n=names().length,max=Math.max(1,Math.floor(n/4)),sel=$('#nCourts'),prev=+sel.value||max;
+    sel.innerHTML=Array.from({length:max},(_,i)=>`<option ${i+1===Math.min(prev===+sel.dataset.max?max:prev,max)?'selected':''}>${i+1}</option>`).join('');sel.dataset.max=max;
+    const c=+sel.value,sit=n-c*4;
+    $('#nSum').textContent=n<4?`${n} spillere – der skal mindst 4 til.`:`${n} spillere · ${c} ${c>1?'baner':'bane'} · ${sit?sit+' sidder over hver runde (på skift)':'alle spiller hver runde'}`;
+  };
+  $('#nPlayers').addEventListener('input',upd);$('#nCourts').addEventListener('change',upd);upd();
+  $('#fNew').addEventListener('submit',e=>{
+    e.preventDefault();const ns=names();
+    if(ns.length<4){$('#nErr').textContent='Tilføj mindst 4 spillere.';return}
+    const t={id:uid(),name:$('#nName').value.trim()||'Mexicano',created:Date.now(),finished:false,
+      players:ns.map(n=>({id:uid(),name:n})),
+      settings:{points:+$('#nPoints').value,courts:+$('#nCourts').value,pair:$('#pair13').checked?'13':'14',first:$('#firstO').checked?'order':'random',comp:$('#nComp').value},rounds:[]};
+    t.rounds.push(makeRound(t));cur=t;save(t);location.hash='t-'+t.id;
+  });
+}
+
+/* ---------- turnering ---------- */
+const nm=(t,id)=>esc(t.players.find(p=>p.id===id)?.name||'?');
+function viewT(fromRemote){
+  const t=cur,last=t.rounds.length-1;
+  if(viewR==null||viewR>last)viewR=last;
+  const a=document.activeElement,fid=a&&a.id,sel=a&&a.selectionStart;
+  app.innerHTML=`<main class="wrap">
+  ${readOnly?'<div class="banner">Du kan se turneringen, men ikke ændre den.</div>':''}
+  <div class="thead"><div><a href="#" class="muted" style="text-decoration:none">‹ Alle turneringer</a><h1>${esc(t.name)}</h1>
+   <span class="muted">${t.players.length} spillere · ${t.settings.points} point pr. kamp · ${t.settings.pair==='13'?'1+3 mod 2+4':'1+4 mod 2+3'}</span></div></div>
+  <div class="tv"><section id="roundBox"></section><section id="standBox" class="panel"></section></div></main>`;
+  renderRound();renderStand();
+  if(fid&&fromRemote){const el=document.getElementById(fid);if(el){el.focus();try{el.setSelectionRange(sel,sel)}catch(e){}}}
+}
+function renderRound(){
+  const t=cur,last=t.rounds.length-1,r=t.rounds[viewR],P=t.settings.points,dis=readOnly||t.finished?'disabled':'';
+  const st=ranking(t),byId=Object.fromEntries(st.map(s=>[s.id,s]));
+  const side=(ri,k,m,s)=>{const v=m['s'+s],o=m['s'+(s==='a'?'b':'a')];return`<div class="side ${v!=null&&o!=null&&v>o?'win':''}"><span class="names">${m[s].map(id=>nm(t,id)).join('<br>')}</span>
+   <input id="s-${ri}-${k}-${s}" inputmode="numeric" autocomplete="off" aria-label="Point til ${m[s].map(id=>nm(t,id)).join(' og ')}" placeholder="–" value="${v??''}" ${dis}></div>`};
+  $('#roundBox').innerHTML=`<div class="row" style="justify-content:space-between"><h2>Runde ${viewR+1}</h2>${t.finished?'<b>Turneringen er afsluttet</b>':''}</div>
+  ${t.rounds.length>1?`<div class="chips" role="group" aria-label="Vælg runde">${t.rounds.map((_,i)=>`<button data-r="${i}" aria-pressed="${i===viewR}">R${i+1}</button>`).join('')}</div>`:''}
+  <div class="courts">${r.matches.map((m,k)=>`<article class="court"><div class="ch">Bane ${m.court}</div>${side(viewR,k,m,'a')}<div class="net"></div>${side(viewR,k,m,'b')}</article>`).join('')}</div>
+  ${r.sit.length?`<div class="sit"><b>Sidder over:</b> ${r.sit.map(id=>nm(t,id)).join(', ')}${t.settings.comp!=='none'?` <span class="muted">(får ${t.settings.comp==='half'?Math.round(P/2)+' point':'sit snit'} når runden er færdig)</span>`:''}</div>`:''}
+  <p class="muted" style="font-size:14px;margin:10px 0 0">Tast ét hold's point, så udfyldes modstanderens automatisk (i alt ${P}).</p>
+  <div class="actions" id="acts"></div>`;
+  renderActs();
+}
+function renderActs(){
+  const t=cur,last=t.rounds.length-1,box=$('#acts');if(!box)return;
+  if(readOnly){box.innerHTML='';return}
+  if(t.finished){box.innerHTML='<button class="ghost" data-act="reopen">Genåbn turneringen</button>';return}
+  const ok=done(t.rounds[last]);
+  box.innerHTML=viewR===last?`<button data-act="next" ${ok?'':'disabled'}>Start runde ${last+2}</button>
+   <button class="ghost" data-act="finish" ${ok?'':'disabled'}>Afslut turnering</button>
+   ${last>0?'<button class="danger" data-act="undo">Slet runde '+(last+1)+'</button>':''}
+   <button class="danger" data-act="delete">Slet turnering</button>`
+   :`<button class="ghost" data-r="${last}">Gå til runde ${last+1}</button>`;
+}
+function renderStand(){
+  const t=cur,st=ranking(t);
+  const showComp=st.some(s=>s.comp);
+  $('#standBox').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Stilling</h2><button class="ghost" data-act="copy">Kopiér stilling</button></div>
+  ${t.finished&&st.length>=3?`<div class="podium">${[1,0,2].map(i=>`<div style="height:${[96,72,56][i]}px"><b>${i+1}</b>${esc(st[i].name)}</div>`).join('')}</div>`:''}
+  <table><thead><tr><th>#</th><th>Spiller</th><th title="Point">Point</th><th title="Kampe spillet">K</th><th title="Vundne kampe">V</th><th title="Pointforskel">+/−</th></tr></thead>
+  <tbody>${st.map((s,i)=>`<tr class="${i<3?'top3':''}"><td>${i+1}</td><td>${esc(s.name)}${s.comp?` <span class="muted" style="font-size:13px">(+${s.comp} over)</span>`:''}</td><td class="pts">${s.total}</td><td>${s.pl}</td><td>${s.w}</td><td>${s.diff>0?'+':''}${s.diff}</td></tr>`).join('')}</tbody></table>
+  <p class="muted" style="font-size:13px;margin:10px 0 0">Ved lige point afgør flest vundne kampe, derefter pointforskel.${showComp?' Point for at sidde over er talt med.':''}</p>`;
+}
+function standText(){
+  const st=ranking(cur);
+  return `${cur.name} – stilling efter runde ${cur.rounds.length}${done(cur.rounds[cur.rounds.length-1])?'':' (i gang)'}\n`+st.map((s,i)=>`${i+1}. ${s.name} – ${s.total} p`).join('\n');
+}
+
+/* ---------- dialog ---------- */
+function ask(text,ok='OK',area){
+  return new Promise(res=>{
+    const d=$('#dlg');$('#dlgText').textContent=text;$('#dlgOk').textContent=ok;
+    const ta=$('#dlgArea');ta.hidden=!area;ta.value=area||'';$('#dlgNo').hidden=!!area;
+    d.hidden=false;(area?ta:$('#dlgOk')).focus();if(area)ta.select();
+    const end=v=>{d.hidden=true;$('#dlgOk').onclick=$('#dlgNo').onclick=null;res(v)};
+    $('#dlgOk').onclick=()=>end(true);$('#dlgNo').onclick=()=>end(false);
+  });
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)$('#dlgNo').click()});
+
+/* ---------- hændelser ---------- */
+app.addEventListener('input',e=>{
+  const el=e.target,m=el.id&&el.id.match(/^s-(\d+)-(\d+)-([ab])$/);
+  if(!m||!cur||readOnly)return;
+  const ri=+m[1],k=+m[2],s=m[3],o=s==='a'?'b':'a',P=cur.settings.points,mt=cur.rounds[ri].matches[k];
+  const raw=el.value.replace(/\D/g,'').slice(0,3),other=document.getElementById(`s-${ri}-${k}-${o}`);
+  if(raw===''){mt.sa=mt.sb=null;el.value='';other.value=''}
+  else{const v=Math.min(+raw,P);el.value=v;mt['s'+s]=v;mt['s'+o]=P-v;other.value=P-v}
+  [el,other].forEach(x=>{const me=x.id.endsWith('-a')?mt.sa:mt.sb,them=x.id.endsWith('-a')?mt.sb:mt.sa;x.parentNode.classList.toggle('win',me!=null&&me>them)});
+  renderStand();renderActs();queueSave();
+});
+app.addEventListener('focusin',e=>{if(e.target.matches('.side input'))e.target.select()});
+app.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!cur)return;
+  if(b.dataset.r!=null){viewR=+b.dataset.r;renderRound();return}
+  const act=b.dataset.act,t=cur;
+  if(act==='next'){t.rounds.push(makeRound(t));viewR=t.rounds.length-1;await save(t);renderRound();renderStand();$('#roundBox').scrollIntoView({block:'start'})}
+  else if(act==='finish'){if(await ask('Afslut turneringen? Du kan genåbne den bagefter.','Afslut')){t.finished=true;await save(t);viewT()}}
+  else if(act==='reopen'){t.finished=false;await save(t);viewT()}
+  else if(act==='undo'){if(await ask(`Slet runde ${t.rounds.length} og dens resultater?`,'Slet runde')){t.rounds.pop();viewR=null;await save(t);viewT()}}
+  else if(act==='delete'){if(await ask(`Slet hele turneringen "${t.name}"? Det kan ikke fortrydes.`,'Slet')){const id=t.id;cur=null;await remove(id);location.hash=''}}
+  else if(act==='copy'){const txt=standText();try{await navigator.clipboard.writeText(txt);b.textContent='Kopieret'}catch(err){ask('Kopiér teksten herunder:','Luk',txt)}}
+});
+
+/* ---------- start ---------- */
+useLocal();
+$('#mode').textContent='';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
